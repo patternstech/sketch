@@ -40,16 +40,20 @@ function logEvent(event: string, details: Record<string, unknown>): void {
   })}`);
 }
 
-export async function generateVariant(
+const MAX_ATTEMPTS_FOR_INVALID_SVG = 2;
+
+async function requestVariantSvg(
   image: UploadedImage,
   variant: Variant,
   jobId: string,
-): Promise<VariantSvg> {
+  attempt: number,
+): Promise<string> {
   const startedAt = Date.now();
   const config = getModelConfig();
   logEvent('openai.request.started', {
     jobId,
     variantId: variant.id,
+    attempt,
     model: config.imageModel,
     svgAuthorModel: config.svgModel,
     imageBytes: image.buffer.byteLength,
@@ -114,5 +118,26 @@ export async function generateVariant(
     throw new Error('The image API returned no SVG data.');
   }
 
-  return normalizeVariantSvg(Buffer.from(encodedSvg, 'base64').toString('utf8'), variant);
+  return Buffer.from(encodedSvg, 'base64').toString('utf8');
+}
+
+// The model occasionally ignores the "stroke-only" rule and returns solid shapes. Retry once
+// when the SVG itself is unusable; API errors and timeouts are not retried (they cost money).
+export async function generateVariant(
+  image: UploadedImage,
+  variant: Variant,
+  jobId: string,
+): Promise<VariantSvg> {
+  for (let attempt = 1; ; attempt += 1) {
+    const svg = await requestVariantSvg(image, variant, jobId, attempt);
+    try {
+      return normalizeVariantSvg(svg, variant);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Invalid SVG';
+      if (attempt >= MAX_ATTEMPTS_FOR_INVALID_SVG) {
+        throw error;
+      }
+      logEvent('svg.invalid.retrying', { jobId, variantId: variant.id, attempt, reason });
+    }
+  }
 }

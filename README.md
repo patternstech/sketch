@@ -4,7 +4,7 @@ A local, single-page portrait-to-vector workbench. One uploaded photo produces a
 
 Why parallel: a single request for one portrait takes roughly 2–3 minutes, because the AI has to write the whole SVG. One request containing all seven portraits would take about seven times longer and exceeds the request timeout.
 
-The prompt asks the model to infer the primary subject from each image's composition and exclude secondary people. Classic requests a faithful vectorization of the selected face; the six funny prompts keep the original playful concepts and may alter expressions or facial details. Click a generated preview to open its full-size SVG viewer and save that variant.
+The prompt asks the model to identify the important subjects of each image from its composition (for example both people in a couple, or the few most prominent people in a group) and to leave out only incidental ones such as distant or blurred bystanders and passers-by. Every variant asks for a faithful vectorization of each included face (shape, proportions, eyes, brows, nose, mouth, ears); the six funny variants add their hats, glasses, moustache, mask, and similar details on top of that face and may shift the expression only subtly through the mouth and eyebrows, applied to every included person. Click a generated preview to open its full-size SVG viewer and save that variant.
 
 ## Run locally
 
@@ -16,7 +16,7 @@ The prompt asks the model to infer the primary subject from each image's composi
 
 The browser only talks to the local API server. The server keeps the API key private and sends the uploaded image to OpenAI for generation. The original upload is held in memory for the request; generated jobs are held in memory for up to one hour.
 
-While generating, the page shows how many of the seven versions are ready, the elapsed time, and a spinner on each card still being drawn. Until the first version finishes the bar is animated rather than showing an invented percentage. Each request times out after six minutes and is not automatically retried; use the card's Retry button instead. For diagnostics, open the browser developer console for per-variant status updates; the terminal running `npm run dev` logs each request's start, completion time, request ID, errors, and a 30-second heartbeat listing the variants still being drawn. Logs include job IDs and request metadata, but not the uploaded image, generated SVG contents, or API key.
+While generating, the page shows how many of the seven versions are ready, the elapsed time, and a spinner on each card still being drawn. Until the first version finishes the bar is animated rather than showing an invented percentage. Each request times out after six minutes and is not automatically retried; use the card's Retry button instead. The one exception is an invalid SVG (for example solid shapes instead of pen strokes): the server retries that variant once automatically, since no usable drawing came back. For diagnostics, open the browser developer console for per-variant status updates; the terminal running `npm run dev` logs each request's start, completion time, request ID, errors, and a 30-second heartbeat listing the variants still being drawn. Logs include job IDs and request metadata, but not the uploaded image, generated SVG contents, or API key.
 
 ## Choose the AI models
 
